@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalles de la Sección</title>
+    <style>
+        :root {
+            --primary-color: #0d1b2a;
+            --secondary-color: #1b263b;
+            --accent-color: #e0ac5d;
+            --text-color: #f1f1f1;
+            --card-bg: rgba(224, 172, 93, 0.05);
+            --border-color: rgba(224, 172, 93, 0.2);
+            --danger-color: #e74c3c;
+            --success-color: #2ecc71;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0d1b2a, #415a77);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            line-height: 1.6;
+        }
+        .details-card {
+            width: 100%;
+            max-width: 800px;
+            background-color: rgba(13, 27, 42, 0.7);
+            padding: 2rem 2.5rem;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.5s ease-out;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .details-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1rem; }
+        .details-header h2 { font-size: 2rem; font-weight: 400; color: var(--accent-color); }
+        .back-link { color: var(--accent-color); text-decoration: none; padding: 0.5rem 1rem; border: 1px solid var(--border-color); border-radius: 6px; transition: background-color 0.3s, color 0.3s; }
+        .back-link:hover { background-color: var(--accent-color); color: var(--primary-color); }
+        #sectionDescription { color: rgba(255, 255, 255, 0.7); margin-bottom: 2rem; }
+        .inventory-section { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        h3 { font-weight: 300; text-transform: uppercase; letter-spacing: 2px; color: var(--accent-color); margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        #objectList { list-style: none; max-height: 200px; overflow-y: auto; }
+        #objectList li { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; border-radius: 4px; cursor: pointer; transition: background-color 0.3s; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        #objectList li:hover { background-color: var(--card-bg); }
+        #objectList li.selected { background-color: var(--accent-color); color: var(--primary-color); font-weight: 600; }
+        .delete-btn { background: none; border: 1px solid var(--danger-color); color: var(--danger-color); border-radius: 4px; padding: 0.2rem 0.5rem; cursor: pointer; transition: background-color 0.3s, color 0.3s; margin-left: 1rem; }
+        .delete-btn:hover { background-color: var(--danger-color); color: white; }
+        .description-wrapper textarea { width: 100%; height: 150px; background-color: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-color); font-size: 1rem; padding: 1rem; font-family: inherit; resize: vertical; }
+        #saveDescBtn { border: 1px solid var(--success-color); background-color: transparent; color: var(--success-color); margin-top: 0.5rem; padding: 0.5rem 1rem; width: 100%; border-radius: 6px; cursor: pointer; transition: all 0.3s; }
+        #saveDescBtn:hover { background-color: var(--success-color); color: white; }
+        #saveDescBtn.hidden { display: none; }
+        #addItemContainer { margin-top: 2rem; display: flex; gap: 0.5rem; }
+        #newItemInput { flex-grow: 1; padding: 0.75rem; background-color: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-color); font-size: 1rem; }
+        #addItemBtn { padding: 0.75rem 1.5rem; border: 1px solid var(--accent-color); background-color: transparent; color: var(--accent-color); border-radius: 6px; cursor: pointer; font-size: 1rem; transition: background-color 0.3s, color 0.3s; }
+        #addItemBtn:hover { background-color: var(--accent-color); color: var(--primary-color); }
+    </style>
+</head>
+<body>
+
+    <div class="details-card">
+        <div class="details-header">
+            <h2 id="sectionTitle"></h2>
+            <a href="index.html" class="back-link">Volver al Panel</a>
+        </div>
+        
+        <p id="sectionDescription"></p>
+        
+        <div class="inventory-section">
+            <div>
+                <h3>Inventario:</h3>
+                <ul id="objectList"></ul>
+            </div>
+            <div class="description-wrapper">
+                <h3>Descripción del Objeto:</h3>
+                <textarea id="itemDescription" placeholder="Selecciona un objeto para ver y editar su descripción..."></textarea>
+                <button id="saveDescBtn" class="hidden">Guardar Descripción</button>
+            </div>
+        </div>
+
+        <div id="addItemContainer">
+            <input type="text" id="newItemInput" placeholder="Añadir nuevo objeto...">
+            <button id="addItemBtn">Añadir</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DATOS INICIALES (SOLO SE USAN LA PRIMERA VEZ) ---
+            const initialSectionData = {
+                '1': { title: 'Sección 1: Almacén Principal', description: 'Zona de almacenamiento para componentes electrónicos y herramientas de uso general.', items: [{ name: 'Cautín', description: 'Herramienta eléctrica usada para soldar componentes. Alcanza altas temperaturas.' }, { name: 'Multímetro', description: 'Instrumento de medida que ofrece la posibilidad de medir distintos parámetros eléctricos y magnitudes.' }, { name: 'Protoboards', description: 'Placas de prueba para construir prototipos de circuitos electrónicos sin necesidad de soldadura.' }] },
+                '2': { title: 'Sección 2: Área de Proyectos', description: 'Mesas de trabajo dedicadas al ensamblaje y prueba de proyectos estudiantiles.', items: [{ name: 'Osciloscopio', description: 'Instrumento para la visualización de señales eléctricas variables en el tiempo.' }, { name: 'Fuente de poder', description: 'Dispositivo que convierte la corriente alterna en una o varias corrientes continuas para alimentar circuitos.' }] },
+                'default': { title: 'Sección no encontrada', description: 'Por favor, selecciona una sección válida desde el panel principal.', items: [] }
+            };
+
+            // --- CARGA DE DATOS DESDE LOCALSTORAGE ---
+            let allData = JSON.parse(localStorage.getItem('labData')) || initialSectionData;
+            
+            // Si es la primera vez que se carga, guardar los datos iniciales
+            if (!localStorage.getItem('labData')) {
+                localStorage.setItem('labData', JSON.stringify(allData));
+            }
+
+            // --- VARIABLES GLOBALES Y ELEMENTOS DEL DOM ---
+            const params = new URLSearchParams(window.location.search);
+            const sectionId = params.get('section');
+            const data = allData[sectionId] || allData['default'];
+            
+            const objectList = document.getElementById('objectList');
+            const itemDescriptionTextarea = document.getElementById('itemDescription');
+            const saveDescBtn = document.getElementById('saveDescBtn');
+            let selectedListItem = null;
+
+            document.getElementById('sectionTitle').textContent = data.title;
+            document.getElementById('sectionDescription').textContent = data.description;
+
+            // --- FUNCIONES PRINCIPALES ---
+
+            function saveDataToLocalStorage() {
+                allData[sectionId] = data;
+                localStorage.setItem('labData', JSON.stringify(allData));
+            }
+
+            function renderItems() {
+                objectList.innerHTML = '';
+                data.items.forEach(item => {
+                    const li = document.createElement('li');
+                    const itemName = document.createElement('span');
+                    itemName.textContent = item.name;
+                    li.appendChild(itemName);
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.textContent = 'Eliminar';
+                    deleteBtn.className = 'delete-btn';
+                    li.appendChild(deleteBtn);
+                    objectList.appendChild(li);
+                });
+            }
+
+            // --- MANEJADORES DE EVENTOS ---
+
+            objectList.addEventListener('click', (e) => {
+                const li = e.target.closest('li');
+                if (!li) return;
+
+                if (e.target.classList.contains('delete-btn')) {
+                    const itemName = li.querySelector('span').textContent;
+                    data.items = data.items.filter(item => item.name !== itemName);
+                    saveDataToLocalStorage();
+                    renderItems();
+                    itemDescriptionTextarea.value = '';
+                    saveDescBtn.classList.add('hidden');
+                    selectedListItem = null;
+                } else {
+                    const itemName = li.querySelector('span').textContent;
+                    const selectedItem = data.items.find(item => item.name === itemName);
+
+                    if (selectedItem) {
+                        itemDescriptionTextarea.value = selectedItem.description;
+                    }
+                    
+                    document.querySelectorAll('#objectList li').forEach(item => item.classList.remove('selected'));
+                    li.classList.add('selected');
+                    selectedListItem = li;
+                    saveDescBtn.classList.remove('hidden');
+                }
+            });
+            
+            document.getElementById('addItemBtn').addEventListener('click', () => {
+                const newItemText = document.getElementById('newItemInput').value.trim();
+                if (newItemText !== '' && !data.items.find(item => item.name.toLowerCase() === newItemText.toLowerCase())) {
+                    data.items.push({ name: newItemText, description: 'Sin descripción definida.' });
+                    saveDataToLocalStorage();
+                    renderItems();
+                    document.getElementById('newItemInput').value = '';
+                }
+            });
+
+            saveDescBtn.addEventListener('click', () => {
+                if (selectedListItem) {
+                    const itemName = selectedListItem.querySelector('span').textContent;
+                    const itemToUpdate = data.items.find(item => item.name === itemName);
+                    if (itemToUpdate) {
+                        itemToUpdate.description = itemDescriptionTextarea.value;
+                        saveDataToLocalStorage();
+
+                        // Feedback para el usuario
+                        saveDescBtn.textContent = '¡Guardado!';
+                        setTimeout(() => { saveDescBtn.textContent = 'Guardar Descripción'; }, 1500);
+                    }
+                }
+            });
+
+            // --- CARGA INICIAL ---
+            renderItems();
+        });
+    </script>
+</body>
+</html>
